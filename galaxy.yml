@@ -9,6 +9,7 @@ description: This collection provides standard opinionated playbook For CrowdStr
 license:
   - MIT
 tags:
+  - security
   - crowdstrike
 dependencies:
   "crowdstrike.falcon": "*"

@@ -125,7 +125,7 @@
       vars:
         _group: "{{ falcon_group_data | first }}"
 
-    - name: Set global group facts
+    - name: Set group id fact
       ansible.builtin.set_fact:
         group_id: "{{ group_id }}"
       delegate_to: localhost
