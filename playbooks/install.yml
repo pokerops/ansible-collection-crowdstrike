@@ -302,7 +302,9 @@
                     msg: "Agent registration failed, expected {{ agent_ids }}, got {{ _registrations }}"
                   vars:
                     _registrations: "{{ _agent_ids_registered }}"
-                  when: falcon_agent_verify | default(True) | bool
+                  when:
+                    - falcon_agent_verify | default(True) | bool
+                    - agent_ids | difference(_registrations) | length > 0
 
     - name: Manage stale agent registrations
       when:

@@ -41,6 +41,9 @@
           vars:
             _filter: "hostname:['{{ inventory_hostname }}']"
           register: device_query_head
+          retries: 6
+          delay: 10
+          until: device_query_head.json is defined and device_query_head.json.resources | length == 0
 
         - name: Set pagination facts
           ansible.builtin.set_fact:
