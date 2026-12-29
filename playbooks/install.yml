@@ -119,7 +119,7 @@
         that: falcon_group_data | length == 1
         fail_msg: "Group query returned unexpected results: {{ falcon_group_data }}"
 
-    - name: Set group facts
+    - name: Set group id fact
       ansible.builtin.set_fact:
         group_id: "{{ _group.id }}"
       vars:

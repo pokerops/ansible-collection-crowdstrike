@@ -1,7 +1,7 @@
 ---
 namespace: pokerops
 name: crowdstrike
-version: 0.1.10
+version: 0.1.12
 readme: README.md
 authors:
   - Ted Cook <teodorocook@gmail.com>
@@ -10,6 +10,8 @@ license:
   - MIT
 tags:
   - crowdstrike
+  - security
+  - monitoring
 dependencies:
   "crowdstrike.falcon": "*"
   "nephelaiio.plugins": "*"
