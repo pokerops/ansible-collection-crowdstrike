@@ -27,7 +27,7 @@
           any_errors_fatal: true
 
         - name: Set auth facts
-          set_fact:
+          ansible.builtin.set_fact:
             api_token: "{{ auth_response.json.access_token }}"
           no_log: "{{ falcon_api_enable_no_log }}"
 
@@ -41,6 +41,9 @@
           vars:
             _filter: "hostname:['{{ inventory_hostname }}']"
           register: device_query_head
+          retries: 6
+          delay: 10
+          until: device_query_head.json is defined and device_query_head.json.resources | length == 0
 
         - name: Set pagination facts
           ansible.builtin.set_fact:
