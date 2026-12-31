@@ -141,170 +141,21 @@
       delegate_to: localhost
       delegate_facts: true
 
-    - name: Register agents to group - attempt 1
-      block:
-        - name: Register agents to group - attempt 1
-          ansible.builtin.uri:
-            url: "{{ falcon_api_base }}/devices/entities/host-group-actions/v1?action_name=add-hosts"
-            follow_redirects: "{{ falcon_api_redirect }}"
-            method: POST
-            headers:
-              Authorization: "Bearer {{ api_token }}"
-            body_format: json
-            body:
-              action_parameters:
-                - name: filter
-                  value: "(device_id:{{ agent_ids | to_json }})"
-              ids:
-                - "{{ group_id }}"
+    - name: Register agents to group
+      ansible.builtin.include_tasks: tasks/register.yml
+      loop: "{{ range(0, (falcon_api_poll_retries | int) + 1) | list }}"
+      loop_control:
+        loop_var: _attempt
 
-        - name: Query group members
-          ansible.builtin.uri:
-            url: "{{ falcon_api_base }}/devices/queries/host-group-members/v1?id={{ group_id }}&filter={{ _filter }}&limit={{ _limit }}"
-            follow_redirects: "{{ falcon_api_redirect }}"
-            method: GET
-            headers:
-              Authorization: "Bearer {{ api_token }}"
-          vars:
-            _limit: "{{ falcon_api_page_size }}"
-            _filter_limit: "{{ falcon_api_device_ids_limit }}"
-            _format: "'%s'"
-            _agent_ids: "{{ item | map('nephelaiio.plugins.map_format', _format) }}"
-            _filter: "device_id:[{{ _agent_ids | join(',') }}]"
-          loop: "{{ agent_ids | batch(_filter_limit) }}"
-          register: group_members_query
+    - name: Debug agent group registrations
+      ansible.builtin.debug:
+        var: _agent_ids_registered
 
-        - name: Set agent ids fact
-          ansible.builtin.set_fact:
-            _agent_ids_registered: "{{ _ids }}"
-          vars:
-            _resources: "{{ group_members_query.results | default([]) }}"
-            _ids: "{{ _resources | map(attribute='json.resources') | flatten }}"
-
-        - name: Debug agent group registrations
-          ansible.builtin.debug:
-            msg: "{{ _agent_ids_registered }}"
-
-        - name: Verify agent group registrations
-          ansible.builtin.fail:
-            msg: "Agent registration failed, expected {{ agent_ids }}, got {{ _registrations }}"
-          vars:
-            _registrations: "{{ _agent_ids_registered }}"
-          when: agent_ids | difference(_registrations) | length > 0
-
-      rescue:
-        - name: Wait for agent registration - attempt 2
-          ansible.builtin.pause:
-            seconds: 30
-
-        - name: Register agents to group - attempt 2
-          block:
-            - name: Register agents to group - attempt 2
-              ansible.builtin.uri:
-                url: "{{ falcon_api_base }}/devices/entities/host-group-actions/v1?action_name=add-hosts"
-                follow_redirects: "{{ falcon_api_redirect }}"
-                method: POST
-                headers:
-                  Authorization: "Bearer {{ api_token }}"
-                body_format: json
-                body:
-                  action_parameters:
-                    - name: filter
-                      value: "(device_id:{{ agent_ids | to_json }})"
-                  ids:
-                    - "{{ group_id }}"
-
-            - name: Query group members
-              ansible.builtin.uri:
-                url: "{{ falcon_api_base }}/devices/queries/host-group-members/v1?id={{ group_id }}&filter={{ _filter }}&limit={{ _limit }}"
-                follow_redirects: "{{ falcon_api_redirect }}"
-                method: GET
-                headers:
-                  Authorization: "Bearer {{ api_token }}"
-              vars:
-                _limit: "{{ falcon_api_page_size }}"
-                _filter_limit: "{{ falcon_api_device_ids_limit }}"
-                _format: "'%s'"
-                _agent_ids: "{{ item | map('nephelaiio.plugins.map_format', _format) }}"
-                _filter: "device_id:[{{ _agent_ids | join(',') }}]"
-              loop: "{{ agent_ids | batch(_filter_limit) }}"
-              register: group_members_query
-
-            - name: Set agent ids fact
-              ansible.builtin.set_fact:
-                _agent_ids_registered: "{{ _ids }}"
-              vars:
-                _resources: "{{ group_members_query.results | default([]) }}"
-                _ids: "{{ _resources | map(attribute='json.resources') | flatten }}"
-
-            - name: Debug agent group registrations
-              ansible.builtin.debug:
-                msg: "{{ _agent_ids_registered }}"
-
-            - name: Verify agent group registrations
-              ansible.builtin.fail:
-                msg: "Agent registration failed, expected {{ agent_ids }}, got {{ _registrations }}"
-              vars:
-                _registrations: "{{ _agent_ids_registered }}"
-              when: agent_ids | difference(_registrations) | length > 0
-
-          rescue:
-            - name: Wait for agent registration - attempt 3
-              ansible.builtin.pause:
-                seconds: 30
-
-            - name: Register agents to group - attempt 3
-              block:
-                - name: Register agents to group - attempt 3
-                  ansible.builtin.uri:
-                    url: "{{ falcon_api_base }}/devices/entities/host-group-actions/v1?action_name=add-hosts"
-                    follow_redirects: "{{ falcon_api_redirect }}"
-                    method: POST
-                    headers:
-                      Authorization: "Bearer {{ api_token }}"
-                    body_format: json
-                    body:
-                      action_parameters:
-                        - name: filter
-                          value: "(device_id:{{ agent_ids | to_json }})"
-                      ids:
-                        - "{{ group_id }}"
-
-                - name: Query group members
-                  ansible.builtin.uri:
-                    url: "{{ falcon_api_base }}/devices/queries/host-group-members/v1?id={{ group_id }}&filter={{ _filter }}&limit={{ _limit }}"
-                    follow_redirects: "{{ falcon_api_redirect }}"
-                    method: GET
-                    headers:
-                      Authorization: "Bearer {{ api_token }}"
-                  vars:
-                    _limit: "{{ falcon_api_page_size }}"
-                    _filter_limit: "{{ falcon_api_device_ids_limit }}"
-                    _format: "'%s'"
-                    _agent_ids: "{{ item | map('nephelaiio.plugins.map_format', _format) }}"
-                    _filter: "device_id:[{{ _agent_ids | join(',') }}]"
-                  loop: "{{ agent_ids | batch(_filter_limit) }}"
-                  register: group_members_query
-
-                - name: Set agent ids fact
-                  ansible.builtin.set_fact:
-                    _agent_ids_registered: "{{ _ids }}"
-                  vars:
-                    _resources: "{{ group_members_query.results | default([]) }}"
-                    _ids: "{{ _resources | map(attribute='json.resources') | flatten }}"
-
-                - name: Debug agent group registrations
-                  ansible.builtin.debug:
-                    msg: "{{ _agent_ids_registered }}"
-
-                - name: Verify agent group registrations
-                  ansible.builtin.fail:
-                    msg: "Agent registration failed, expected {{ agent_ids }}, got {{ _registrations }}"
-                  vars:
-                    _registrations: "{{ _agent_ids_registered }}"
-                  when:
-                    - falcon_agent_verify | default(True) | bool
-                    - agent_ids | difference(_registrations) | length > 0
+    - name: Verify agent group registrations
+      ansible.builtin.assert:
+        that: agent_ids | difference(_agent_ids_registered) | length == 0
+        fail_msg: "Agent registration failed, expected {{ agent_ids }}, got {{ _agent_ids_registered }}"
+      when: falcon_agent_verify | default(True) | bool
 
     - name: Manage stale agent registrations
       when:
