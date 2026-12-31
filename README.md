@@ -65,7 +65,7 @@ Collection is tested against the following guest OS:
 - Debian Bookworm
 - Rocky Linux 9
 
-You can test the collection directly from sources using command `make test`
+You can test the collection directly from sources using command `devbox run -- just test`
 
 ## License
 
