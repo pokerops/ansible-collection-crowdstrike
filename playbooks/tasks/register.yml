@@ -1,0 +1,49 @@
+---
+- name: Register agents to group
+  when: >-
+    _attempt == 0 or
+    (falcon_agent_verify | default(True) | bool
+    and agent_ids | difference(_agent_ids_registered) | length > 0)
+  block:
+    - name: Wait for agent registration
+      ansible.builtin.pause:
+        seconds: "{{ falcon_api_poll_interval }}"
+      when: _attempt > 0
+
+    - name: Add agents to group
+      ansible.builtin.uri:
+        url: "{{ falcon_api_base }}/devices/entities/host-group-actions/v1?action_name=add-hosts"
+        follow_redirects: "{{ falcon_api_redirect }}"
+        method: POST
+        headers:
+          Authorization: "Bearer {{ api_token }}"
+        body_format: json
+        body:
+          action_parameters:
+            - name: filter
+              value: "(device_id:{{ agent_ids | to_json }})"
+          ids:
+            - "{{ group_id }}"
+
+    - name: Query group members
+      ansible.builtin.uri:
+        url: "{{ falcon_api_base }}/devices/queries/host-group-members/v1?id={{ group_id }}&filter={{ _filter }}&limit={{ _limit }}"
+        follow_redirects: "{{ falcon_api_redirect }}"
+        method: GET
+        headers:
+          Authorization: "Bearer {{ api_token }}"
+      vars:
+        _limit: "{{ falcon_api_page_size }}"
+        _filter_limit: "{{ falcon_api_device_ids_limit }}"
+        _format: "'%s'"
+        _agent_ids: "{{ item | map('nephelaiio.plugins.map_format', _format) }}"
+        _filter: "device_id:[{{ _agent_ids | join(',') }}]"
+      loop: "{{ agent_ids | batch(_filter_limit | int) }}"
+      register: group_members_query
+
+    - name: Set registered agent ids fact
+      ansible.builtin.set_fact:
+        _agent_ids_registered: "{{ _ids }}"
+      vars:
+        _resources: "{{ group_members_query.results | default([]) }}"
+        _ids: "{{ _resources | map(attribute='json.resources') | flatten }}"
