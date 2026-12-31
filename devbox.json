@@ -3,5 +3,6 @@
   "include": ["github:pokerops/ansible-utils?dir=devbox/molecule"],
   "env": {
     "ANSIBLE_GALAXY_DISABLE": "true"
+    "ANSIBLE_GALAXY_DISABLE": "${ANSIBLE_GALAXY_DISABLE:-true}"
   }
 }
